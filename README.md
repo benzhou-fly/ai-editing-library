@@ -1,0 +1,39 @@
+# AI 剪辑库 / AI Editing Library
+
+[简体中文](#简体中文) · [English](#english)
+
+## 简体中文
+
+**灰哥口播精剪 SOP** 是一套 Codex 剪辑技能，适用于软件教程、AI 工具演示和产品操作口播。它把素材盘点、镜头规划、实操聚焦、字幕音效和成片核验串成一套可复用的流程，默认交付可编辑时间线。
+
+- 新片首剪默认将人物画面与对应人声同步调至 **1.25×**，再定位画面、字幕和音效。
+- 实操使用真实录屏或截图。先验证代表样段，再把通过的标题、图标、动画和声音参数用到全片。
+- 对照口播检查「初态 → 动作 → 结果」，按最终播放速度核对画面可读性、声画同步与素材关联。需要导出时，进一步核验实际视频文件。
+
+实际时间线编辑与导出依赖已连接的 ChatCut。联动时可用 OpenMotion 制作动态图形片段。FFmpeg 和 FFprobe 可用于本地诊断。配音与口型同步走独立工作流。
+
+### 安装与调用
+
+下载仓库 ZIP 并解压，或克隆仓库。将 [`skills/tutorial-talking-head-edit`](skills/tutorial-talking-head-edit) 整个目录复制到 Codex 技能目录，通常为 `~/.codex/skills/`。如果设置了 `CODEX_HOME`，则复制到 `$CODEX_HOME/skills/`。保留 `SKILL.md`、`agents/` 和 `references/`，打开新会话后即可调用。
+
+> 使用 $tutorial-talking-head-edit 剪辑这条口播教程。人物视频和实操录屏在同一个项目文件夹里。先做样段，确认画面后再完成全片。
+
+[阅读中文使用说明](skills/tutorial-talking-head-edit/references/使用说明.md)
+
+## English
+
+**GrayGe’s Talking-Head Editing SOP** is a Codex skill for software tutorials, AI tool walkthroughs, and product demos with a presenter. It guides media review, shot planning, screen-recording close-ups, captions, sound effects, and final quality checks. The default deliverable is an editable timeline.
+
+- Start new first cuts by setting the presenter video and its matching voice track to **1.25×** in sync. Then anchor visuals, captions, and sound effects to the retimed timeline.
+- Use authentic screen recordings or screenshots for software demonstrations. Validate a representative sample before applying title, icon, motion, and audio settings across the edit.
+- Match the starting state, action, and visible result to the narration. Check readability, A/V sync, and asset links at final playback speed. When exporting, verify the rendered file.
+
+Timeline editing and exports require a connected ChatCut session. OpenMotion can produce motion graphics for placement in ChatCut. FFmpeg and FFprobe are optional for local file diagnostics. Voice generation and lip syncing are handled separately.
+
+### Installation and use
+
+Download and extract the repository ZIP, or clone the repository. Copy the entire [`skills/tutorial-talking-head-edit`](skills/tutorial-talking-head-edit) directory into the Codex skills directory, usually `~/.codex/skills/`. If you set `CODEX_HOME`, use `$CODEX_HOME/skills/`. Keep `SKILL.md`, `agents/`, and `references/` together, then start a new session.
+
+> Use $tutorial-talking-head-edit to edit this talking-head tutorial. The presenter footage and screen recordings are in the same project folder. Build a sample segment first, then complete the edit once the look is approved.
+
+The skill instructions and reference documents are written in Chinese.

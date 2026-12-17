@@ -1,4 +1,4 @@
 interface:
   display_name: "灰哥口播精剪 SOP"
   short_description: "复用口播教程的实操聚焦、动画节奏、音效同步与导出校验"
-  default_prompt: "使用 $tutorial-talking-head-edit 剪辑这条口播教程，首剪默认先把人物画面与原配音同步调到 1.25×，再按 SOP 排画面、字幕和音效。"
+  default_prompt: "使用 $tutorial-talking-head-edit 剪辑这条口播教程，新片首剪默认先把人物画面与原声同步调到 1.15×，续剪沿用现有配速，再按 SOP 排画面、字幕和音效。"

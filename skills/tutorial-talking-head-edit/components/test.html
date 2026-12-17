@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>动作组件自检</title>
+<link rel="stylesheet" href="motion.css">
+<h1>动作组件自检</h1>
+<pre id="result">运行中</pre>
+<div style="position:absolute;visibility:hidden;width:1080px;height:1920px">
+  <div id="layers"></div>
+  <strong></strong><div id="line"></div><span id="typing"></span>
+  <div id="one"></div><div id="two"></div>
+  <div class="tm-panel"><div class="tm-back"></div><div class="tm-front"></div></div>
+</div>
+<script src="motion.js"></script>
+<script>
+const $=s=>document.querySelector(s), m=TutorialMotion, log=$('#result');
+let total=0;
+function test(ok,label){if(!ok)throw Error(label);total++}
+function rejects(action,label){
+  try{action()}catch(e){if(e instanceof RangeError){test(true,label);return}throw e}
+  throw Error(label);
+}
+document.fonts.ready.then(()=>{
+  for(const fps of [25,30,60]){
+    const count=m.counter($('strong'),{fps,from:96,steps:[
+      {start:6,end:22,value:24},{start:26,end:36,value:12,ease:'sine'},{start:41,end:60,value:7,ease:'linear'}]});
+    let last=96;
+    for(let i=0;i<80;i++){const value=count(i);test(value<=last,'数值回跳');last=value}
+    test(last===7 && $('strong').style.fontSize==='190px','落稳');
+    test(count(0)===96 && count(25)===24 && count(40)===12 && count(60)===7,'倒放与交界');
+    const page=m.handoff($('#one'),$('#two'),{fps,at:1});
+    for(let i=0;i<fps;i++){
+      page(i);
+      test([$('#one'),$('#two')].some(x=>x.style.visibility==='visible' && +x.style.opacity===1),'交接闪空');
+    }
+    test($('#one').style.visibility==='hidden','旧页退场');
+    page(0);test($('#two').style.visibility==='hidden','拖回起点');
+  }
+  const cue=(start,end,text)=>({start,end,text});
+  const cap=cues=>m.caption($('#line'),{cues});
+  const draw=cap([cue(0,4,'一二三四五六七八九十甲乙丙'),cue(4,8,'完成')]);
+  test(draw(4)==='完成' && draw(8)==='' && draw(0).length===13,'字幕边界');
+  rejects(()=>cap([cue(0,4,'一二三四五六七八九十甲乙丙丁')]),'十四字');
+  const full='汉'.repeat(13);
+  for(const cp of [0x3007,0x3021,0x303a,0x3400,0xf900,0x20000,0x2a700,0x2b740,0x2b820,
+                   0x2ceb0,0x2ebf0,0x2f800,0x30000,0x31350,0x323b0,0x33479]){
+    rejects(()=>cap([cue(0,4,full+String.fromCodePoint(cp))]),'未计入 '+cp.toString(16));
+  }
+  test(typeof cap([cue(0,4,full+'々、，。〻⼀A2'+String.fromCodePoint(0x3347a))])==='function','标点与保留位不计汉字');
+  rejects(()=>cap([cue(0,4,'分\n行')]),'两行');
+  rejects(()=>cap([cue(0,4,'前'),cue(3,5,'后')]),'字幕重叠');
+  rejects(()=>cap([cue(0,4,'W'.repeat(60))])(0),'英文超宽');
+  const tokens=[{frame:5,text:'清'}, {frame:9,text:'楚'}];
+  const typed=m.typing($('#typing'),{fps:30,tokens,origin:1,taps:[3,5,7,9],peak:6});
+  test(typed.events.length===4 && typed.events[0].firstSample===3194,'输入法触点分离');
+  test(typed.seek(10)==='清楚' && typed.seek(4)==='' && typed.seek(5)==='清','打字回拖');
+  rejects(()=>m.typing($('#typing'),{fps:30,tokens,taps:[3,3]}),'重复按键');
+  const fan=m.fan($('.tm-panel'),{fps:30,at:2,side:'left'});
+  fan(60);test(+$('.tm-back').style.opacity>.9,'后卡已展开');
+  fan(0);test(+$('.tm-back').style.opacity===0 && !$('.tm-front').style.filter,'前卡与回拖');
+  const panel=$('#layers'), options={fps:30, cues:{script:21,caption:41,effects:55,rhythm:74},
+    cuts:[90,108,119,143],shots:['甲','乙','丙'].map(label=>({image:document.createElement('img'),label})),text:'拍摄素材'};
+  const breakdown=m.breakdown(panel,options);
+  test(breakdown(89)===0 && !panel.querySelector('.tm-active'),'回放前');
+  for(const [f,i] of [[90,0],[107,0],[108,1],[119,2],[145,2],[92,0]]){
+    test(breakdown(f)===i && panel.querySelectorAll('.tm-beat')[i].classList.contains('tm-active'),'短片与节奏对应');
+  }
+  breakdown(0);test(panel.querySelector('.tm-strip').style.opacity==='0','回拖隐藏节奏');
+  rejects(()=>m.breakdown(document.createElement('div'),{...options,cuts:[80,81,81,90]}),'剪辑边界重复');
+  log.textContent='通过 '+total+' 项断言';
+}).catch(e=>{log.textContent='失败 '+e.message;throw e});
+</script>
+</html>

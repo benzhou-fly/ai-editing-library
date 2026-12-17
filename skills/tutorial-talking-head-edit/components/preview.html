@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>口播剪辑 · 动作预览</title>
+<link rel="stylesheet" href="motion.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#242b33;font:16px/1.6 "PingFang SC",system-ui,sans-serif;background:#f1f3f5}
+main{min-height:100svh;display:flex;align-items:center;justify-content:center;gap:clamp(20px,7vw,100px);padding:26px}
+#display{position:relative;flex:none;width:min(42vw,45svh,440px);aspect-ratio:9/16;overflow:hidden;
+ box-shadow:0 12px 45px #1d2c441c,0 1px 5px #1d2c440f;border-radius:20px}
+#art{position:absolute;width:1080px;height:1920px;transform-origin:top left;
+ background:linear-gradient(151deg,#fcfcfd 6%,#f6f7f8 53%,#eef0f2 97%)}
+#title{position:absolute;left:86px;top:230px;font:700 86px/1.1 "Songti SC",serif;letter-spacing:-.03em}
+#query{position:absolute;top:373px;left:88px;font-size:49px;letter-spacing:-.015em}
+#query::after{content:'';display:inline-block;width:5px;height:1em;background:#207959;vertical-align:-.1em}
+#sheet{position:absolute;top:550px;left:88px;display:grid;grid-template-columns:repeat(6,140px);gap:13px;width:905px;}
+#sheet svg{width:140px;height:140px;border-radius:18px;box-shadow:0 4px 8px #2b36551c}
+#total{position:absolute;left:88px;top:1160px;display:flex;align-items:baseline;color:#10684e;gap:20px;font-size:54px;font-weight:650}
+.tm-stage{top:533px}
+.tm-panel{top:608px}
+#plates svg,.tm-panel svg{width:100%;height:100%;display:block}
+.tm-back svg{filter:blur(8px);transform:scale(1.16)}
+#controls{width:min(380px,100%)}h1{font-size:30px;font-weight:640;letter-spacing:-.03em;margin:0 0 24px}
+button,input{cursor:pointer;font:inherit;color:inherit;accent-color:#10684e}
+button{border:none;background:none;border-radius:12px;padding:12px 16px}
+nav button{text-align:left;display:block;width:100%;font-size:17px;font-weight:600;line-height:1.55;border:1px solid transparent}
+nav button[aria-pressed=true]{background:white;border-color:#e0e5e9;box-shadow:0 2px 6px #182b3c05}
+nav button:hover{color:#10684e}
+small{display:block;color:#5a6672;font-size:14px;font-weight:400;margin-top:3px}
+#bar{display:flex;align-items:center;gap:12px;margin:26px 0 10px}
+#play{background:#155e4b;color:#fff;padding:6px 16px;flex-shrink:0}
+input{width:100%;min-width:50px}
+output{min-width:50px;text-align:right;font-variant-numeric:tabular-nums}
+p{font-size:14px;color:#51616d;margin:6px 0}
+@media(max-width:700px){main{flex-direction:column;justify-content:flex-start;padding:16px;gap:15px}
+#display{width:min(83vw,30svh)} h1{font-size:19px;margin-bottom:8px}nav button{padding:5px 10px;font-size:15px}
+nav small{font-size:12px}#bar{margin:12px 0}}
+</style>
+<main>
+<section id="display" aria-label="竖屏动作预览"><div id="art">
+  <div id="title"></div>
+  <div id="select"><div id="query"></div><div id="sheet"></div><div id="total"><strong></strong>张</div></div>
+  <div id="plates" class="tm-stage"><div class="tm-window"></div><div class="tm-window"></div></div>
+  <div id="fans"><div class="tm-panel" style="left:126px"></div><div class="tm-panel" style="right:126px"></div></div>
+  <div id="layers" style="top:547px"></div>
+  <div id="cue"></div>
+</div></section>
+<section id="controls">
+  <h1>口播剪辑 · 动作预览</h1>
+  <nav aria-label="样段">
+    <button>相册初选<small>逐字出字和键音帧表、连续计数、单行字幕</small></button>
+    <button>画面交接<small>两张插画演示空间运动。真实网页单独套用地址栏。</small></button>
+    <button>展开双组卡片<small>前卡原位展开，后卡错峰填充，左右动作对称。</small></button>
+    <button>拆解短片<small>取出脚本、字幕和动效，按切点回放三个镜头。</small></button>
+  </nav>
+  <div id="bar"><button id="play">播放</button><input id="frame" aria-label="定位到帧" type="range" min="0" value="0" step="1"><output></output></div>
+  <p id="status"></p><p>拖动或用方向键逐帧查看。样段使用原创图形，未载入声音或真实网页。</p>
+</section>
+</main>
+<script src="motion.js"></script>
+<script>
+const $=s=>document.querySelector(s), m=TutorialMotion;
+const fps=30, max=149, range=$('#frame'), play=$('#play'), tabs=[...document.querySelectorAll('nav button')];
+range.max=max;
+function resize(){ $('#art').style.transform='scale('+$('#display').clientWidth/1080+')' }
+resize();new ResizeObserver(resize).observe($('#display'));
+
+// Local artwork for anonymous previews, with no external image requests.
+const palettes=[
+  ['#fbdfb8','#ffeec6','#e4a77b','#d36a45','#793931'],
+  ['#e1e9e9','#fff1d2','#aac5c5','#4a8791','#185156'],
+  ['#c5c6e8','#ffffec','#a498d1','#5465a8','#333454'],
+  ['#d7e7d3','#fbfac6','#99b698','#48866e','#173f3d']
+];
+function landscape(i){
+  const [a,b,c,d,e]=palettes[i%4],x=(i*127)%305+110;
+  return '<svg viewBox="0 0 520 580" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+
+    '<path fill="'+a+'" d="M0 0H520V580H0Z"/><circle fill="'+b+'" r="76" cx="'+x+'" cy="185"/>'+
+    '<path fill="'+c+'" d="M0 246L'+(x-60)+' 329 396 203 520 245V580H0Z"/>'+
+    '<path fill="'+d+'" d="M0 260Q195 272 297 354T520 373V580H0Z"/>'+
+    '<path fill="'+e+'" d="M0 480Q153 452 248 361T520 289V580H0Z"/></svg>';
+}
+$('#sheet').innerHTML=Array.from({length:24},(_,i)=>landscape(i)).join('');
+const prints=[...document.querySelectorAll('#sheet svg')];
+const count=m.counter($('#total strong'),{fps,from:24,steps:[
+ {start:37,end:62,value:12},{start:71,end:82,value:8,ease:'sine'},{start:92,end:110,value:4,ease:'linear'}]});
+const type=m.typing($('#query'),{fps,tokens:[...'选出四张风景照'].map((text,i)=>({text,frame:5+4*i}))});
+const pages=[...document.querySelectorAll('.tm-window')];
+pages.forEach((p,i)=>p.innerHTML=landscape(i));
+const switchPage=m.handoff(...pages,{at:55,fps});
+const fan=[...document.querySelectorAll('.tm-panel')].map((panel,i)=>{
+  panel.innerHTML=[4,3,2,1,0].map(n=>'<div class="'+(n?'tm-back':'tm-front')+'">'+landscape(i+n*2)+'</div>').join('');
+  return m.fan(panel,{at:15,fps,side:i?'right':'left'});
+});
+const layers=m.breakdown($('#layers'),{fps,cues:{script:22,caption:41,effects:54,rhythm:73},
+  cuts:[89,107,119,143],shots:['日落','薄雾','夜幕'].map((label,i)=>({image:prints[i],label})),text:'山里的傍晚'});
+const subtitles=[
+  [{start:0,end:37,text:'先看看这组风景照'},{start:37,end:92,text:'逐步缩小范围'},{start:92,end:150,text:'最后只留四张'}],
+  [{start:0,end:55,text:'先看日落'},{start:55,end:150,text:'再看远山'}],
+  [{start:0,end:42,text:'从两张主图出发'},{start:42,end:150,text:'展开两组配色'}],
+  [{start:0,end:41,text:'把分镜从片中抽出来'},{start:41,end:73,text:'再看字幕和动效'},
+   {start:73,end:150,text:'对照播放头看切换节奏'}]
+].map(cues=>m.caption($('#cue'),{cues}));
+const scenes=[$('#select'),$('#plates'),$('#fans'),$('#layers')];
+let index,request;
+function seek(f){
+  range.value=f; $('output').textContent=f+' 帧';
+  if(index===0){
+    type.seek(f);
+    const n=count(f);
+    prints.forEach((p,i)=>{
+      p.style.visibility=i<n?'visible':'hidden';
+      if(i<4) {
+        const u=1-(1-Math.max(0,Math.min(1,(f-110)/17)))**3;
+        p.style.width=(140+76*u)+'px';
+        p.style.height=(140+352*u)+'px';
+        p.style.transform='translateX('+(i*u*76)+'px)';
+      }
+    });
+    $('#status').textContent='键音触发帧　'+type.events.map(e=>e.frame).join(' · ');
+  } else if(index===1){
+    switchPage(f);
+    $('#status').textContent='第 55 帧开始交接，第 69 帧落稳。';
+  } else if(index===2){
+    fan.forEach(draw=>draw(f));
+    $('#status').textContent='主图保持清晰，每层后卡相隔 0.092 秒展开。';
+  } else {
+    layers(f);
+    $('#status').textContent='回放三个镜头，分别从第 89、107、119 帧开始。';
+  }
+  subtitles[index](f);
+}
+function stop(){cancelAnimationFrame(request); request=null; play.textContent='播放'}
+function start(){
+  const initial=Number(range.value)===max?0:Number(range.value);
+  const began=performance.now();
+  function draw(now){
+    const f=Math.min(max,initial+Math.floor(Math.max(0,now-began)*fps/1000));
+    seek(f); if(f===max)stop();else request=requestAnimationFrame(draw);
+  }
+  play.textContent='暂停';draw(began);
+}
+function choose(i){
+  stop();index=i;
+  tabs.forEach((b,j)=>{b.setAttribute('aria-pressed',j===i);scenes[j].hidden=j!==i});
+  $('#title').textContent=['相册初选','山间光影','风景合集','短片拆解'][i];
+  seek(0);
+}
+tabs.forEach((b,i)=>b.onclick=()=>{choose(i);start()});
+range.oninput=()=>{stop();seek(Number(range.value))};
+play.onclick=()=>request?stop():start();
+choose(0);
+</script>
+</html>
